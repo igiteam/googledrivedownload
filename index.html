@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Prevent browsers and intermediary caches from storing this page -->
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+<title>DownDrive</title>
+<meta name="keywords" content="Google Drive Link, Google Drive Direct Download, Google Docs Export, Drive File Downloader, Download">
+<meta name="description" content="Create Google Drive Direct Download Link">
+<meta name="theme-color" content="#0d1117">
+
+<!-- Open Graph -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="DownDrive">
+<meta property="og:description" content="Create Google Drive Direct Download Link">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DownDrive">
+<meta name="twitter:description" content="Create Google Drive Direct Download Link">
+
+<style>
+  :root { color-scheme: light dark; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    background: #fff;
+    color: #111;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0d1117; color: #e6edf3; }
+    #bar { background: #161b22; border-color: #30363d; }
+    #bar input { background: #0d1117; color: #e6edf3; border-color: #30363d; }
+    #bar button { background: #21262d; color: #e6edf3; border-color: #30363d; }
+    #bar button:hover { background: #30363d; }
+    #bar button.on { background: #238636; border-color: #2ea043; color: #fff; }
+    #bar button:disabled { opacity: 0.4; cursor: default; background: #21262d; }
+    #status { color: #8b949e; }
+    .box { background: #161b22; border-color: #30363d; }
+    .box textarea { background: #0d1117; color: #e6edf3; border-color: #30363d; }
+    .box button { background: #21262d; color: #e6edf3; border-color: #30363d; }
+    .box button:hover { background: #30363d; }
+    .box button.active { background: #238636; border-color: #2ea043; color: #fff; }
+    .meta-row { border-color: #30363d; color: #8b949e; }
+    .meta-row strong { color: #e6edf3; }
+  }
+
+  /* ---- top bar: horizontally scrollable on overflow ---- */
+  #bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ddd;
+    padding: 6px 8px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  #bar > * { flex: 0 0 auto; }
+  #bar input {
+    font: inherit;
+    padding: 3px 6px;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    flex: 1 1 480px;
+    min-width: 480px;
+    max-width: none;
+  }
+  #bar button {
+    font: inherit;
+    padding: 3px 10px;
+    border: 1px solid #bbb;
+    background: #fff;
+    cursor: pointer;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  #bar button:hover { background: #eee; }
+  #bar button.on { background: #1a7f37; border-color: #1a7f37; color: #fff; }
+  #bar button:disabled { opacity: 0.4; cursor: default; background: #fff; }
+  #bar button:disabled:hover { background: #fff; }
+  #bar button.flash { background: #238636; border-color: #2ea043; color: #fff; }
+  @media (prefers-color-scheme: dark) {
+    #bar button:disabled { background: #21262d; }
+    #bar button:disabled:hover { background: #21262d; }
+  }
+
+  /* ---- responsive widths ---- */
+  @media (min-width: 1100px) {
+    #bar input { flex: 1 1 640px; min-width: 640px; }
+  }
+  @media (max-width: 1099px) and (min-width: 769px) {
+    #bar input { flex: 1 1 420px; min-width: 420px; }
+  }
+  @media (max-width: 768px) and (min-width: 501px) {
+    #bar input { flex: 1 1 260px; min-width: 260px; }
+  }
+  @media (max-width: 500px) {
+    #bar { padding: 5px 6px; gap: 6px; }
+    #bar input { flex: 1 1 180px; min-width: 180px; }
+    #bar button { padding: 3px 8px; }
+  }
+  @media (max-width: 340px) {
+    #bar input { flex: 1 1 140px; min-width: 140px; }
+    #bar button { padding: 3px 7px; font-size: 11px; }
+  }
+
+  #status { padding: 6px 8px; color: #666; font-size: 12px; }
+  #status:empty { display: none; }
+
+  #main-wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 32px 64px;
+  }
+  @media (max-width: 500px) {
+    #main-wrap { padding: 16px 14px 48px; }
+  }
+
+  .header {
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    margin: 0 0 4px 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .header h1 a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .header h1 a:hover {
+    text-decoration: underline;
+  }
+  .header p {
+    margin: 0;
+    color: #666;
+    font-size: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .header p { color: #8b949e; }
+  }
+
+  .box {
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+  .box-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .box textarea {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 12px;
+    padding: 8px;
+    border: 1px solid #bbb;
+    border-radius: 3px;
+    background: #fff;
+    color: #111;
+    resize: vertical;
+    min-height: 64px;
+  }
+  .box-actions {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .box button {
+    font: inherit;
+    font-size: 12px;
+    padding: 4px 10px;
+    border: 1px solid #bbb;
+    background: #fff;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .box button:hover { background: #eee; }
+  .box button.active {
+    background: #1a7f37;
+    border-color: #1a7f37;
+    color: #fff;
+  }
+  .box button.flash {
+    background: #238636;
+    border-color: #2ea043;
+    color: #fff;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: #666;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #d0d7de;
+  }
+  .meta-row strong {
+    color: #111;
+  }
+
+  #format-box {
+    display: none;
+  }
+  #format-box.show {
+    display: block;
+  }
+  #format-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  #link-box {
+    display: none;
+  }
+  #link-box.show {
+    display: block;
+  }
+
+  #error {
+    display: none;
+    max-width: 980px;
+    margin: 24px auto;
+    padding: 12px 16px;
+    background: #ffebe9;
+    border: 1px solid #ff818266;
+    border-radius: 6px;
+    color: #cf222e;
+    white-space: pre-wrap;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+  }
+  #error.show { display: block; }
+  @media (prefers-color-scheme: dark) {
+    #error { background: #3d1d1d; border-color: #f85149; color: #ffa198; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <input id="url" type="url"
+         placeholder="Google Drive or Docs Link (e.g. https://drive.google.com/file/d/FILE_ID/view)" />
+  <button id="create-link">Create Download Link</button>
+  <button id="download" class="on">Download</button>
+  <button id="clear">Clear</button>
+</div>
+<div id="status"></div>
+<div id="error"></div>
+
+<div id="main-wrap">
+  <div class="header">
+    <h1><a href="?">DownDrive</a></h1>
+    <p>Create Google Drive &amp; Docs Direct Download Link</p>
+  </div>
+
+  <div id="format-box" class="box">
+    <span class="box-label" id="format-label">Export Format</span>
+    <div id="format-options"></div>
+  </div>
+
+  <div id="link-box" class="box">
+    <div class="meta-row">
+      <span>Type: <strong id="file-type">-</strong></span>
+      <span>File ID: <strong id="file-id">-</strong></span>
+    </div>
+
+    <label class="box-label" for="down-url">Direct Download URL</label>
+    <textarea id="down-url" readonly></textarea>
+    <div class="box-actions">
+      <button id="copy-direct">Copy Direct Link</button>
+      <button id="copy-share">Copy Share Link</button>
+      <button id="open-link">Open ↗</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const FILE_TYPES = {
+    document: {
+      name: "Google Document",
+      defaultFormat: "pdf",
+      formats: [
+        { id: "pdf",  label: "PDF (.pdf)" },
+        { id: "docx", label: "Word (.docx)" },
+        { id: "odt",  label: "OpenDocument (.odt)" },
+        { id: "rtf",  label: "Rich Text (.rtf)" },
+        { id: "txt",  label: "Plain Text (.txt)" },
+        { id: "html", label: "HTML (.html)" }
+      ]
+    },
+    spreadsheets: {
+      name: "Google Spreadsheet",
+      defaultFormat: "xlsx",
+      formats: [
+        { id: "xlsx", label: "Excel (.xlsx)" },
+        { id: "pdf",  label: "PDF (.pdf)" },
+        { id: "ods",  label: "OpenDocument (.ods)" },
+        { id: "csv",  label: "CSV (.csv)" },
+        { id: "tsv",  label: "TSV (.tsv)" }
+      ]
+    },
+    presentation: {
+      name: "Google Slides",
+      defaultFormat: "pptx",
+      formats: [
+        { id: "pptx", label: "PowerPoint (.pptx)" },
+        { id: "pdf",  label: "PDF (.pdf)" },
+        { id: "odp",  label: "OpenDocument (.odp)" },
+        { id: "txt",  label: "Plain Text (.txt)" }
+      ]
+    },
+    drawing: {
+      name: "Google Drawing",
+      defaultFormat: "png",
+      formats: [
+        { id: "png",  label: "PNG (.png)" },
+        { id: "jpeg", label: "JPEG (.jpeg)" },
+        { id: "svg",  label: "SVG (.svg)" },
+        { id: "pdf",  label: "PDF (.pdf)" }
+      ]
+    },
+    file: {
+      name: "Google Drive File",
+      defaultFormat: null,
+      formats: []
+    },
+    folder: {
+      name: "Google Drive Folder",
+      defaultFormat: null,
+      formats: []
+    }
+  };
+
+  const URL_PATTERNS = [
+    { regex: /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/, type: "file" },
+    { regex: /drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/, type: "file" },
+    { regex: /drive\.google\.com\/uc\?(?:.*&)?id=([a-zA-Z0-9_-]+)/, type: "file" },
+    { regex: /docs\.google\.com\/document\/d\/([a-zA-Z0-9_-]+)/, type: "document" },
+    { regex: /docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/, type: "spreadsheets" },
+    { regex: /docs\.google\.com\/presentation\/d\/([a-zA-Z0-9_-]+)/, type: "presentation" },
+    { regex: /docs\.google\.com\/drawings\/d\/([a-zA-Z0-9_-]+)/, type: "drawing" },
+    { regex: /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)/, type: "folder" },
+    { regex: /[?&]id=([a-zA-Z0-9_-]+)/, type: "file" }
+  ];
+
+  const urlEl          = document.getElementById("url");
+  const createBtn      = document.getElementById("create-link");
+  const downloadBtn    = document.getElementById("download");
+  const clearBtn       = document.getElementById("clear");
+  const statusEl       = document.getElementById("status");
+  const errorEl        = document.getElementById("error");
+  const formatBox      = document.getElementById("format-box");
+  const formatLabel    = document.getElementById("format-label");
+  const formatOptions  = document.getElementById("format-options");
+  const linkBox        = document.getElementById("link-box");
+  const fileTypeEl     = document.getElementById("file-type");
+  const fileIdEl       = document.getElementById("file-id");
+  const downUrlEl      = document.getElementById("down-url");
+  const copyDirectBtn  = document.getElementById("copy-direct");
+  const copyShareBtn   = document.getElementById("copy-share");
+  const openLinkBtn    = document.getElementById("open-link");
+
+  let currentType   = null;
+  let currentFormat = null;
+  let currentShare  = "";
+
+  function setStatus(msg) {
+    statusEl.textContent = msg || "";
+  }
+
+  function showError(msg) {
+    errorEl.textContent = "⚠ " + msg;
+    errorEl.classList.add("show");
+  }
+
+  function clearError() {
+    errorEl.textContent = "";
+    errorEl.classList.remove("show");
+  }
+
+  function flash(btn, text) {
+    const original = btn.textContent;
+    btn.textContent = text;
+    btn.classList.add("flash");
+    setTimeout(function () {
+      btn.textContent = original;
+      btn.classList.remove("flash");
+    }, 1200);
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+    }
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.top = "-1000px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function parseDriveUrl(rawUrl) {
+    const input = (rawUrl || "").trim();
+    if (!input) return null;
+
+    for (let i = 0; i < URL_PATTERNS.length; i++) {
+      const match = input.match(URL_PATTERNS[i].regex);
+      if (match && match[1]) {
+        return { fileId: match[1], type: URL_PATTERNS[i].type };
+      }
+    }
+    return null;
+  }
+
+  function buildDirectDownloadUrl(fileId, type, format) {
+    if (type === "file") {
+      return "https://drive.google.com/uc?export=download&confirm=t&id=" + encodeURIComponent(fileId);
+    }
+    if (type === "document") {
+      return "https://docs.google.com/document/d/" + encodeURIComponent(fileId) + "/export?format=" + encodeURIComponent(format);
+    }
+    if (type === "spreadsheets") {
+      return "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(fileId) + "/export?format=" + encodeURIComponent(format);
+    }
+    if (type === "presentation") {
+      return "https://docs.google.com/presentation/d/" + encodeURIComponent(fileId) + "/export/" + encodeURIComponent(format);
+    }
+    if (type === "drawing") {
+      return "https://docs.google.com/drawings/d/" + encodeURIComponent(fileId) + "/export/" + encodeURIComponent(format);
+    }
+    return null;
+  }
+
+  function buildShareUrl(rawUrl, format) {
+    const u = new URL(window.location.href);
+    u.searchParams.set("url", rawUrl);
+    if (format) {
+      u.searchParams.set("format", format);
+    } else {
+      u.searchParams.delete("format");
+    }
+    return u.toString();
+  }
+
+  function syncLocationUrl(rawUrl, format) {
+    const shareUrl = buildShareUrl(rawUrl, format);
+    currentShare = shareUrl;
+    try {
+      window.history.replaceState(null, "", shareUrl);
+    } catch (e) {}
+    return shareUrl;
+  }
+
+  function renderFormatOptions(type, preferredFormat) {
+    const config = FILE_TYPES[type];
+    if (!config || config.formats.length === 0) {
+      formatBox.classList.remove("show");
+      formatOptions.innerHTML = "";
+      currentType = type;
+      currentFormat = null;
+      return;
+    }
+
+    const validPreferred = config.formats.some(function (f) { return f.id === preferredFormat; });
+    const activeFormat = validPreferred ? preferredFormat : config.defaultFormat;
+
+    if (currentType !== type) {
+      formatLabel.textContent = "Export Format (" + config.name + ")";
+      formatOptions.innerHTML = "";
+
+      config.formats.forEach(function (fmt) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = fmt.label;
+        btn.dataset.format = fmt.id;
+        btn.addEventListener("click", function () {
+          currentFormat = fmt.id;
+          updateActiveFormatButton();
+          if (linkBox.classList.contains("show")) {
+            createDownloadLink(true);
+          }
+        });
+        formatOptions.appendChild(btn);
+      });
+    }
+
+    currentType = type;
+    currentFormat = activeFormat;
+    updateActiveFormatButton();
+    formatBox.classList.add("show");
+  }
+
+  function updateActiveFormatButton() {
+    const buttons = formatOptions.querySelectorAll("button");
+    buttons.forEach(function (btn) {
+      if (btn.dataset.format === currentFormat) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+  }
+
+  function resolveInputs(preferredFormat) {
+    const rawUrl = urlEl.value.trim();
+    if (!rawUrl) {
+      showError("Please enter a Google Drive or Google Docs URL.");
+      return null;
+    }
+
+    const parsed = parseDriveUrl(rawUrl);
+    if (!parsed) {
+      showError("Invalid Google Drive URL. Supported formats: /file/d/ID, /open?id=ID, or docs.google.com links.");
+      return null;
+    }
+
+    if (parsed.type === "folder") {
+      showError("Folders cannot be downloaded directly. Please share individual files instead.");
+      return null;
+    }
+
+    renderFormatOptions(parsed.type, preferredFormat || currentFormat);
+    const directUrl = buildDirectDownloadUrl(parsed.fileId, parsed.type, currentFormat);
+    if (!directUrl) {
+      showError("Could not generate download URL for this file type.");
+      return null;
+    }
+
+    const shareUrl = syncLocationUrl(rawUrl, currentFormat);
+    return {
+      rawUrl: rawUrl,
+      fileId: parsed.fileId,
+      type: parsed.type,
+      format: currentFormat,
+      directUrl: directUrl,
+      shareUrl: shareUrl
+    };
+  }
+
+  function createDownloadLink(silent) {
+    clearError();
+    const resolved = resolveInputs();
+    if (!resolved) {
+      linkBox.classList.remove("show");
+      return null;
+    }
+
+    fileTypeEl.textContent = FILE_TYPES[resolved.type].name + (resolved.format ? " (" + resolved.format.toUpperCase() + ")" : "");
+    fileIdEl.textContent = resolved.fileId;
+    downUrlEl.value = resolved.directUrl;
+    linkBox.classList.add("show");
+
+    if (!silent) {
+      setStatus("Download link generated.");
+    }
+    return resolved;
+  }
+
+  function triggerDownload() {
+    const resolved = createDownloadLink(true);
+    if (!resolved) return;
+
+    setStatus("Starting download…");
+    const a = document.createElement("a");
+    a.href = resolved.directUrl;
+    a.download = "";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setStatus("Download started.");
+  }
+
+  function clearAll() {
+    urlEl.value = "";
+    currentType = null;
+    currentFormat = null;
+    currentShare = "";
+    formatOptions.innerHTML = "";
+    formatBox.classList.remove("show");
+    linkBox.classList.remove("show");
+    clearError();
+    setStatus("");
+    try {
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState(null, "", cleanUrl);
+    } catch (e) {}
+    urlEl.focus();
+  }
+
+  function onUrlInput() {
+    clearError();
+    const rawUrl = urlEl.value.trim();
+    if (!rawUrl) {
+      formatBox.classList.remove("show");
+      currentType = null;
+      currentFormat = null;
+      return;
+    }
+    const parsed = parseDriveUrl(rawUrl);
+    if (parsed && parsed.type !== "file" && parsed.type !== "folder") {
+      renderFormatOptions(parsed.type, currentType === parsed.type ? currentFormat : null);
+    } else {
+      formatBox.classList.remove("show");
+      currentType = parsed ? parsed.type : null;
+      currentFormat = null;
+    }
+  }
+
+  createBtn.addEventListener("click", function () {
+    createDownloadLink(false);
+  });
+
+  downloadBtn.addEventListener("click", triggerDownload);
+  clearBtn.addEventListener("click", clearAll);
+
+  urlEl.addEventListener("input", onUrlInput);
+  urlEl.addEventListener("paste", function () {
+    setTimeout(onUrlInput, 10);
+  });
+  urlEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      triggerDownload();
+    }
+  });
+
+  copyDirectBtn.addEventListener("click", async function () {
+    const val = downUrlEl.value;
+    if (!val) return;
+    const ok = await copyText(val);
+    if (ok) {
+      flash(copyDirectBtn, "Copied!");
+    } else {
+      window.prompt("Copy this URL:", val);
+    }
+  });
+
+  copyShareBtn.addEventListener("click", async function () {
+    if (!currentShare) return;
+    const ok = await copyText(currentShare);
+    if (ok) {
+      flash(copyShareBtn, "Copied!");
+    } else {
+      window.prompt("Copy this Share URL:", currentShare);
+    }
+  });
+
+  openLinkBtn.addEventListener("click", function () {
+    const val = downUrlEl.value;
+    if (val) window.open(val, "_blank", "noopener,noreferrer");
+  });
+
+  // Auto-populate and trigger download if ?url= query parameter is present
+  const params = new URLSearchParams(window.location.search);
+  const initialUrl = params.get("url");
+  const initialFormat = params.get("format");
+
+  if (initialUrl) {
+    urlEl.value = initialUrl;
+    const parsed = parseDriveUrl(initialUrl);
+    if (parsed && parsed.type !== "folder") {
+      renderFormatOptions(parsed.type, initialFormat);
+      triggerDownload();
+    } else if (parsed && parsed.type === "folder") {
+      showError("Folders cannot be downloaded directly. Please share individual files instead.");
+    } else {
+      showError("Invalid Google Drive URL in ?url= parameter.");
+    }
+  }
+})();
+</script>
+</body>
+</html>
